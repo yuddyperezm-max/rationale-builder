@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rationale Builder – EDU46005</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,400&family=DM+Sans:wght@400;500;600&display=swap');
+
+  :root {
+    --blue-primary: #004A99;
+    --blue-secondary: #699CBA;
+    --bg-light: #E8F2F9;
+    --white: #FFFFFF;
+    --yellow: #F7D34A;
+    --green: #239848;
+    --text-dark: #1a2a3a;
+    --text-mid: #3a5068;
+    --border: #c5d8ea;
+    --radius: 10px;
+    --shadow: 0 2px 12px rgba(0,74,153,0.10);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg-light);
+    color: var(--text-dark);
+    min-height: 100vh;
+    padding-top: 68px;
+  }
+
+  /* TOP BAR */
+  #topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: var(--blue-primary);
+    color: var(--white);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 24px; height: 56px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+  }
+  #topbar h1 {
+    font-family: 'Source Serif 4', serif;
+    font-size: 1rem; font-weight: 600; letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .time-chip {
+    background: var(--yellow); color: var(--blue-primary);
+    font-size: 0.78rem; font-weight: 600; padding: 4px 12px;
+    border-radius: 20px; letter-spacing: 0.03em;
+  }
+
+  /* MAIN LAYOUT */
+  .container {
+    max-width: 820px; margin: 0 auto; padding: 28px 16px 60px;
+  }
+
+  /* NAME FIELDS */
+  .name-row {
+    display: flex; gap: 16px; margin-bottom: 28px; flex-wrap: wrap;
+  }
+  .name-row .field { flex: 1; min-width: 160px; }
+
+  /* STEP CARDS */
+  .step-card {
+    background: var(--white);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    transition: opacity 0.3s, filter 0.3s;
+  }
+  .step-card.locked {
+    opacity: 0.42; filter: grayscale(0.4); pointer-events: none;
+  }
+  .step-header {
+    background: var(--blue-primary);
+    color: var(--white);
+    padding: 13px 20px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .step-header .step-num {
+    background: var(--yellow); color: var(--blue-primary);
+    font-weight: 700; font-size: 0.78rem; padding: 2px 9px;
+    border-radius: 20px; letter-spacing: 0.04em;
+  }
+  .step-header h2 {
+    font-family: 'Source Serif 4', serif;
+    font-size: 1rem; font-weight: 600; letter-spacing: 0.02em;
+  }
+  .step-body { padding: 20px 22px 22px; }
+
+  /* FIELDS */
+  .field { margin-bottom: 16px; }
+  .field label {
+    display: block; font-size: 0.82rem; font-weight: 600;
+    color: var(--blue-primary); margin-bottom: 5px; letter-spacing: 0.01em;
+  }
+  .field input[type="text"],
+  .field textarea,
+  .field select {
+    width: 100%;
+    border: 1.5px solid var(--border);
+    border-radius: 7px;
+    padding: 9px 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    color: var(--text-dark);
+    background: var(--bg-light);
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+  }
+  .field input[type="text"]:focus,
+  .field textarea:focus,
+  .field select:focus {
+    border-color: var(--blue-secondary);
+    box-shadow: 0 0 0 3px rgba(105,156,186,0.18);
+    background: #fff;
+  }
+  .field textarea { resize: vertical; min-height: 72px; }
+
+  /* GRID for decisions */
+  .decision-block {
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 14px 16px; margin-bottom: 14px;
+    background: #f5f9fd;
+  }
+  .decision-block .decision-title {
+    font-size: 0.78rem; font-weight: 700; color: var(--blue-secondary);
+    text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px;
+  }
+  .decision-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .decision-row .field { flex: 2; min-width: 180px; }
+  .decision-row .field-anchor { flex: 1; min-width: 140px; }
+
+  /* COMPONENTS BULLETS */
+  .components-list { list-style: none; }
+  .components-list li {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+  }
+  .components-list li::before {
+    content: '•'; color: var(--blue-secondary); font-size: 1.2rem; flex-shrink: 0;
+  }
+  .components-list li input { flex: 1; }
+
+  /* ITERATION */
+  .iter-block { margin-bottom: 16px; }
+  .iter-block .iter-label {
+    font-size: 0.8rem; font-weight: 700; color: var(--blue-primary);
+    text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px;
+  }
+
+  /* CHECKBOX */
+  .check-row {
+    display: flex; align-items: center; gap: 10px; margin: 12px 0 8px;
+  }
+  .check-row input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--green); }
+  .check-row label { font-size: 0.88rem; font-weight: 500; color: var(--text-mid); margin: 0; }
+
+  /* NOTE */
+  .note {
+    background: #fdf8e1; border-left: 3px solid var(--yellow);
+    padding: 8px 12px; border-radius: 5px;
+    font-size: 0.82rem; color: #6b5a00; margin-top: 8px;
+  }
+
+  /* OPTIONAL BADGE */
+  .optional-badge {
+    display: inline-block; font-size: 0.7rem; background: #e0edf5;
+    color: var(--blue-secondary); padding: 1px 8px; border-radius: 10px;
+    font-weight: 600; margin-left: 6px; vertical-align: middle;
+  }
+
+  /* GENERATE AREA */
+  #output-section {
+    background: var(--white);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  #output-section .step-header { background: var(--blue-secondary); }
+  .output-body { padding: 20px 22px; }
+  .para-block { margin-bottom: 18px; }
+  .para-block label {
+    display: block; font-size: 0.8rem; font-weight: 700;
+    color: var(--blue-primary); text-transform: uppercase;
+    letter-spacing: 0.05em; margin-bottom: 6px;
+  }
+  .para-block textarea {
+    width: 100%; border: 1.5px solid var(--border); border-radius: 7px;
+    padding: 10px 13px; font-family: 'Source Serif 4', serif;
+    font-size: 0.92rem; color: var(--text-dark); background: var(--bg-light);
+    min-height: 110px; resize: vertical; outline: none;
+    transition: border-color 0.2s;
+  }
+  .para-block textarea:focus { border-color: var(--blue-secondary); background: #fff; }
+
+  .outline-block {
+    background: var(--bg-light); border-radius: 8px;
+    padding: 14px 18px; margin-top: 8px;
+  }
+  .outline-block h4 {
+    font-family: 'Source Serif 4', serif;
+    font-size: 0.92rem; font-weight: 600; color: var(--blue-primary);
+    margin-bottom: 10px;
+  }
+  .outline-block ol { padding-left: 18px; }
+  .outline-block ol li { font-size: 0.88rem; color: var(--text-mid); margin-bottom: 4px; }
+
+  /* BUTTONS ROW */
+  .btn-row {
+    display: flex; gap: 12px; flex-wrap: wrap; margin: 22px 0 10px;
+  }
+  button {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.88rem; font-weight: 600;
+    border: none; border-radius: 8px;
+    cursor: pointer; padding: 11px 20px;
+    transition: background 0.18s, transform 0.1s, box-shadow 0.18s;
+    letter-spacing: 0.01em;
+  }
+  button:active { transform: scale(0.97); }
+  #btn-generate {
+    background: var(--blue-primary); color: var(--white);
+    box-shadow: 0 2px 8px rgba(0,74,153,0.22);
+  }
+  #btn-generate:hover { background: #003a7a; }
+  #btn-copy {
+    background: var(--bg-light); color: var(--blue-primary);
+    border: 1.5px solid var(--blue-secondary);
+  }
+  #btn-copy:hover { background: #d3e8f5; }
+  #btn-download {
+    background: var(--blue-secondary); color: var(--white);
+  }
+  #btn-download:hover { background: #517fa0; }
+
+  /* DELIVERABLES BOX */
+  #deliverables {
+    border: 2.5px solid var(--green);
+    border-radius: var(--radius);
+    background: #f0faf3;
+    padding: 20px 22px;
+    margin-top: 8px;
+  }
+  #deliverables h3 {
+    font-family: 'Source Serif 4', serif;
+    color: var(--green); font-size: 1.05rem;
+    margin-bottom: 8px; letter-spacing: 0.02em;
+  }
+  #deliverables p { font-size: 0.87rem; color: var(--text-mid); margin-bottom: 12px; }
+  #deliverables ul { list-style: none; }
+  #deliverables ul li {
+    font-size: 0.87rem; color: var(--text-dark);
+    margin-bottom: 7px; display: flex; align-items: center; gap: 8px;
+  }
+  #deliverables ul li input[type="checkbox"] { accent-color: var(--green); width: 16px; height: 16px; }
+
+  /* STATUS MSG */
+  .status-msg {
+    font-size: 0.8rem; font-style: italic; color: var(--green);
+    margin-top: 4px; min-height: 18px;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 580px) {
+    #topbar h1 { font-size: 0.78rem; }
+    .btn-row { flex-direction: column; }
+    button { width: 100%; }
+  }
+
+  /* KEYWORD HIGHLIGHT */
+  .kw { background: var(--yellow); padding: 0 3px; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <h1>SESSION 3 – RATIONALE BUILDER</h1>
+  <span class="time-chip">TIME: 35–45 min</span>
+</div>
+
+<div class="container">
+
+  <!-- NAME FIELDS -->
+  <div class="name-row">
+    <div class="field">
+      <label for="firstname">First Name</label>
+      <input type="text" id="firstname" placeholder="e.g. Maria" autocomplete="given-name">
+    </div>
+    <div class="field">
+      <label for="lastname">Last Name</label>
+      <input type="text" id="lastname" placeholder="e.g. García" autocomplete="family-name">
+    </div>
+  </div>
+
+  <!-- STEP 1 -->
+  <div class="step-card" id="step1">
+    <div class="step-header">
+      <span class="step-num">STEP 1</span>
+      <h2>Core Claim</h2>
+    </div>
+    <div class="step-body">
+      <p style="font-size:0.85rem;color:var(--text-mid);margin-bottom:16px;">
+        Complete the sentence: <em>"This prototype is designed to ______ so that learners can ______."</em>
+      </p>
+      <div class="field">
+        <label for="designed-to">This prototype is designed to…</label>
+        <input type="text" id="designed-to" placeholder="e.g. scaffold academic reading strategies" oninput="checkStep1()">
+      </div>
+      <div class="field">
+        <label for="so-that">…so that learners can…</label>
+        <input type="text" id="so-that" placeholder="e.g. identify main ideas independently" oninput="checkStep1()">
+      </div>
+      <div class="field">
+        <label for="context">Context &amp; Learners <span style="font-size:0.78rem;font-weight:400;color:var(--text-mid);">(2–3 lines: Who are the learners and what constraint matters most?)</span></label>
+        <textarea id="context" rows="3" placeholder="e.g. B1 adult learners in a state secondary school; limited class time (45 min); low confidence with extended texts." oninput="checkStep1()"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="step-card locked" id="step2">
+    <div class="step-header">
+      <span class="step-num">STEP 2</span>
+      <h2>Design Decisions</h2>
+    </div>
+    <div class="step-body">
+      <p style="font-size:0.85rem;color:var(--text-mid);margin-bottom:16px;">Describe four key design decisions and link each to a theory anchor.</p>
+
+      <!-- Decision A -->
+      <div class="decision-block">
+        <div class="decision-title">A — Task Clarity</div>
+        <div class="decision-row">
+          <div class="field">
+            <label for="dec-a">What you did to make the task explicit</label>
+            <input type="text" id="dec-a" placeholder="e.g. added worked example in Step 1" oninput="checkStep2()">
+          </div>
+          <div class="field field-anchor">
+            <label for="anc-a">Theory anchor</label>
+            <select id="anc-a">
+              <option value="">— select —</option>
+              <option>Cognitive Load Theory (coherence/signaling/redundancy/contiguity)</option>
+              <option>Scaffolding</option>
+              <option>Task-based / Communicative task</option>
+              <option>Multimodality for meaning-making</option>
+              <option>Evidence-based iteration</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Decision B -->
+      <div class="decision-block">
+        <div class="decision-title">B — Interaction (I/P/G)</div>
+        <div class="decision-row">
+          <div class="field">
+            <label for="dec-b">Interaction type &amp; why</label>
+            <input type="text" id="dec-b" placeholder="e.g. Production task – gap fill leading to a written output" oninput="checkStep2()">
+          </div>
+          <div class="field field-anchor">
+            <label for="anc-b">Theory anchor</label>
+            <select id="anc-b">
+              <option value="">— select —</option>
+              <option>Cognitive Load Theory (coherence/signaling/redundancy/contiguity)</option>
+              <option>Scaffolding</option>
+              <option>Task-based / Communicative task</option>
+              <option>Multimodality for meaning-making</option>
+              <option>Evidence-based iteration</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Decision C -->
+      <div class="decision-block">
+        <div class="decision-title">C — Cognitive Load</div>
+        <div class="decision-row">
+          <div class="field">
+            <label for="dec-c">Chunking / signaling / coherence / redundancy choice</label>
+            <input type="text" id="dec-c" placeholder="e.g. chunked into 3 stages to reduce extraneous load" oninput="checkStep2()">
+          </div>
+          <div class="field field-anchor">
+            <label for="anc-c">Theory anchor</label>
+            <select id="anc-c">
+              <option value="">— select —</option>
+              <option>Cognitive Load Theory (coherence/signaling/redundancy/contiguity)</option>
+              <option>Scaffolding</option>
+              <option>Task-based / Communicative task</option>
+              <option>Multimodality for meaning-making</option>
+              <option>Evidence-based iteration</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Decision D -->
+      <div class="decision-block">
+        <div class="decision-title">D — Multimodality</div>
+        <div class="decision-row">
+          <div class="field">
+            <label for="dec-d">Mode used &amp; its function (not decoration)</label>
+            <input type="text" id="dec-d" placeholder="e.g. visual diagram clarifies text structure, not embellishment" oninput="checkStep2()">
+          </div>
+          <div class="field field-anchor">
+            <label for="anc-d">Theory anchor</label>
+            <select id="anc-d">
+              <option value="">— select —</option>
+              <option>Cognitive Load Theory (coherence/signaling/redundancy/contiguity)</option>
+              <option>Scaffolding</option>
+              <option>Task-based / Communicative task</option>
+              <option>Multimodality for meaning-making</option>
+              <option>Evidence-based iteration</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="step-card locked" id="step3">
+    <div class="step-header">
+      <span class="step-num">STEP 3</span>
+      <h2>Prototype Summary</h2>
+    </div>
+    <div class="step-body">
+      <div class="field">
+        <label for="proto-format">Prototype format</label>
+        <input type="text" id="proto-format" placeholder="e.g. digital worksheet / slide-based / interactive HTML" oninput="checkStep3()">
+      </div>
+      <div class="field">
+        <label for="proto-time">Time needed (minutes)</label>
+        <input type="text" id="proto-time" placeholder="e.g. 25" oninput="checkStep3()">
+      </div>
+      <div class="field">
+        <label>Components <span style="font-size:0.78rem;font-weight:400;color:var(--text-mid);">(max 4)</span></label>
+        <ul class="components-list">
+          <li><input type="text" id="comp1" placeholder="Component 1" oninput="checkStep3()"></li>
+          <li><input type="text" id="comp2" placeholder="Component 2"></li>
+          <li><input type="text" id="comp3" placeholder="Component 3 (optional)"></li>
+          <li><input type="text" id="comp4" placeholder="Component 4 (optional)"></li>
+        </ul>
+      </div>
+      <div class="field">
+        <label for="proto-product">What learners produce (product / outcome)</label>
+        <input type="text" id="proto-product" placeholder="e.g. a written paragraph using a topic sentence frame" oninput="checkStep3()">
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 4 -->
+  <div class="step-card locked" id="step4">
+    <div class="step-header">
+      <span class="step-num">STEP 4</span>
+      <h2>Evidence-Based Iteration</h2>
+    </div>
+    <div class="step-body">
+
+      <div class="iter-block">
+        <div class="iter-label">Breakdown 1 (required)</div>
+        <div class="field">
+          <label for="break1">Breakdown moment (from user test)</label>
+          <input type="text" id="break1" placeholder="e.g. learners skipped the instructions box" oninput="checkStep4()">
+        </div>
+        <div class="field">
+          <label for="change1">Change implemented</label>
+          <input type="text" id="change1" placeholder="e.g. added a numbered checklist at the top" oninput="checkStep4()">
+        </div>
+        <div class="field">
+          <label for="impact1">Impact expected</label>
+          <input type="text" id="impact1" placeholder="e.g. learners will notice task steps before starting" oninput="checkStep4()">
+        </div>
+      </div>
+
+      <div class="iter-block">
+        <div class="iter-label">Breakdown 2 <span class="optional-badge">optional</span></div>
+        <div class="field">
+          <label for="break2">Breakdown moment</label>
+          <input type="text" id="break2" placeholder="e.g. vocabulary was too dense for B1 level">
+        </div>
+        <div class="field">
+          <label for="change2">Change implemented</label>
+          <input type="text" id="change2" placeholder="e.g. replaced 3 Tier-3 words with glossed alternatives">
+        </div>
+        <div class="field">
+          <label for="impact2">Impact expected</label>
+          <input type="text" id="impact2" placeholder="e.g. reduces cognitive overload from unfamiliar lexis">
+        </div>
+      </div>
+
+      <div class="check-row">
+        <input type="checkbox" id="round2check" onchange="toggleRound2()">
+        <label for="round2check">I verified Round 2 (PASS / MINOR FIX / NEEDS REWORK)</label>
+      </div>
+      <div class="field" id="round2-field" style="display:none;">
+        <label for="round2result">Round 2 result</label>
+        <input type="text" id="round2result" placeholder="e.g. PASS – no further changes needed">
+      </div>
+
+    </div>
+  </div>
+
+  <!-- STEP 5 -->
+  <div class="step-card locked" id="step5">
+    <div class="step-header">
+      <span class="step-num">STEP 5</span>
+      <h2>AI Transparency</h2>
+    </div>
+    <div class="step-body">
+      <div class="field">
+        <label for="ai-used">AI used for</label>
+        <input type="text" id="ai-used" placeholder="e.g. generating first draft of instructions and gap-fill items" oninput="checkStep5()">
+      </div>
+      <div class="field">
+        <label for="my-decisions">My decisions / edits</label>
+        <input type="text" id="my-decisions" placeholder="e.g. rewrote two tasks to match learner level; changed examples" oninput="checkStep5()">
+      </div>
+      <div class="note">AI supports; teacher decides. Editing is mandatory.</div>
+    </div>
+  </div>
+
+  <!-- STEP 6 -->
+  <div class="step-card locked" id="step6">
+    <div class="step-header">
+      <span class="step-num">STEP 6</span>
+      <h2>References / Attribution <span class="optional-badge">optional</span></h2>
+    </div>
+    <div class="step-body">
+      <div class="field">
+        <label for="references">Key sources, tools, or images used</label>
+        <textarea id="references" rows="3" placeholder="e.g. Sweller, J. (1988). Cognitive load during problem solving. Cognitive Science, 12(2), 257–285.&#10;Images: Unsplash (CC0)"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- GENERATE BUTTON -->
+  <div class="btn-row">
+    <button id="btn-generate" onclick="generateDraft()">▶ Generate my draft rationale</button>
+  </div>
+
+  <!-- OUTPUT SECTION -->
+  <div id="output-section" style="display:none;">
+    <div class="step-header">
+      <span class="step-num" style="background:var(--white);color:var(--blue-secondary);">OUTPUT</span>
+      <h2>Generated Draft Rationale</h2>
+    </div>
+    <div class="output-body">
+      <p style="font-size:0.82rem;color:var(--text-mid);margin-bottom:18px;">These paragraphs are editable. Review and revise before submission.</p>
+
+      <div class="para-block">
+        <label>Paragraph 1 — Context &amp; Need</label>
+        <textarea id="out-p1"></textarea>
+      </div>
+      <div class="para-block">
+        <label>Paragraph 2 — Task &amp; Interaction</label>
+        <textarea id="out-p2"></textarea>
+      </div>
+      <div class="para-block">
+        <label>Paragraph 3 — Cognitive Load &amp; Multimodality</label>
+        <textarea id="out-p3"></textarea>
+      </div>
+      <div class="para-block">
+        <label>Paragraph 4 — Evidence &amp; Iteration</label>
+        <textarea id="out-p4"></textarea>
+      </div>
+      <div class="para-block">
+        <label>Paragraph 5 — AI &amp; Ethics</label>
+        <textarea id="out-p5"></textarea>
+      </div>
+
+      <div class="outline-block">
+        <h4>Submission Outline</h4>
+        <ol id="outline-list">
+          <li>Context &amp; Learners</li>
+          <li>Task &amp; Learning Objectives</li>
+          <li>Interaction Design</li>
+          <li>Cognitive Load &amp; Supports</li>
+          <li>Multimodality Rationale</li>
+          <li>Evidence-Based Refinement</li>
+          <li>AI Transparency</li>
+          <li>References</li>
+        </ol>
+      </div>
+
+      <div class="btn-row" style="margin-top:20px;">
+        <button id="btn-copy" onclick="copyDraft()">📋 Copy full draft</button>
+        <button id="btn-download" onclick="downloadDraft()">⬇ Download draft (.pdf)</button>
+      </div>
+      <div class="status-msg" id="status-msg"></div>
+    </div>
+  </div>
+
+  <!-- DELIVERABLES BOX -->
+  <div id="deliverables" style="display:none;">
+    <h3>Deliverables (submit)</h3>
+    <p>Submit in <strong>Brightspace</strong> (Session 3 → Written Rationale Draft). Post evidence in <strong>Padlet</strong> (Session 3 board).</p>
+    <ul>
+      <li><input type="checkbox"> Draft rationale paragraphs generated → Brightspace + Padlet</li>
+      <li><input type="checkbox"> Evidence-based iteration included → Brightspace + Padlet</li>
+      <li><input type="checkbox"> AI transparency included → Brightspace + Padlet</li>
+      <li><input type="checkbox"> Prototype link/screenshot attached → Brightspace + Padlet</li>
+      <li><input type="checkbox"> References/attribution (if applicable) → Brightspace</li>
+    </ul>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+  // ---- PROGRESSIVE DISCLOSURE ----
+  function unlock(id) {
+    document.getElementById(id).classList.remove('locked');
+  }
+
+  function val(id) { return (document.getElementById(id)?.value || '').trim(); }
+
+  function checkStep1() {
+    if (val('designed-to') && val('so-that') && val('context')) {
+      unlock('step2');
+    }
+  }
+
+  function checkStep2() {
+    if (val('dec-a') && val('dec-b') && val('dec-c') && val('dec-d')) {
+      unlock('step3');
+    }
+  }
+
+  function checkStep3() {
+    if (val('proto-format') && val('proto-time') && val('comp1') && val('proto-product')) {
+      unlock('step4');
+    }
+  }
+
+  function checkStep4() {
+    if (val('break1') && val('change1') && val('impact1')) {
+      unlock('step5');
+    }
+  }
+
+  function checkStep5() {
+    if (val('ai-used') && val('my-decisions')) {
+      unlock('step6');
+    }
+  }
+
+  function toggleRound2() {
+    const checked = document.getElementById('round2check').checked;
+    document.getElementById('round2-field').style.display = checked ? 'block' : 'none';
+  }
+
+  // ---- GENERATE DRAFT ----
+  function generateDraft() {
+    const designedTo = val('designed-to') || '[design goal]';
+    const soThat = val('so-that') || '[learner outcome]';
+    const context = val('context') || '[context not provided]';
+    const decA = val('dec-a') || '[task clarity decision]';
+    const ancA = val('anc-a') || 'relevant theory';
+    const decB = val('dec-b') || '[interaction decision]';
+    const ancB = val('anc-b') || 'relevant theory';
+    const decC = val('dec-c') || '[cognitive load decision]';
+    const ancC = val('anc-c') || 'relevant theory';
+    const decD = val('dec-d') || '[multimodality decision]';
+    const ancD = val('anc-d') || 'relevant theory';
+    const format = val('proto-format') || 'a digital prototype';
+    const time = val('proto-time') || 'approximately';
+    const comps = [val('comp1'), val('comp2'), val('comp3'), val('comp4')].filter(Boolean);
+    const product = val('proto-product') || '[learner output]';
+    const break1 = val('break1') || '[first breakdown]';
+    const change1 = val('change1') || '[first change]';
+    const impact1 = val('impact1') || '[expected impact]';
+    const break2 = val('break2');
+    const change2 = val('change2');
+    const impact2 = val('impact2');
+    const r2checked = document.getElementById('round2check').checked;
+    const r2result = val('round2result');
+    const aiUsed = val('ai-used') || '[AI use not described]';
+    const myDec = val('my-decisions') || '[teacher edits not described]';
+
+    // P1
+    const p1 = `This prototype was developed in response to a specific classroom context and learner need. ${context} The core design aim is to ${designedTo}, so that learners can ${soThat}. Addressing this need required careful attention to how the material is structured and presented. The prototype was designed with these constraints in mind from the outset, rather than adapted after the fact.`;
+
+    // P2
+    const p2 = `The prototype takes the form of ${format} and is intended to be completed in approximately ${time} minutes. ${comps.length > 0 ? `It is composed of the following components: ${comps.join(', ')}.` : ''} The central task was designed to ${designedTo}. To make the task explicit, ${decA}; this decision reflects principles of ${ancA || 'task clarity'}. The interaction type chosen was ${decB}, which aligns with ${ancB || 'communicative task design'}, ensuring that learners produce ${product} as a tangible outcome.`;
+
+    // P3
+    const p3 = `Cognitive load was a key consideration throughout the design process. Specifically, ${decC}, which draws on ${ancC || 'cognitive load principles'}. By managing the amount of new information presented at any one time, the prototype aims to direct learner attention toward germane processing. Multimodality was also incorporated intentionally: ${decD}. This decision is grounded in ${ancD || 'multimodality for meaning-making'}, treating mode choice as a resource for communication rather than decoration. Together, these decisions aim to make the prototype accessible without reducing intellectual demand.`;
+
+    // P4
+    let p4 = `The prototype was revised following a user-testing phase. During testing, a key breakdown occurred: ${break1}. In response, ${change1} was implemented. The expected impact of this change is that ${impact1}.`;
+    if (break2 && change2 && impact2) {
+      p4 += ` A second breakdown was also identified: ${break2}. The change implemented was ${change2}, with the expected result that ${impact2}.`;
+    }
+    if (r2checked && r2result) {
+      p4 += ` A second verification round was conducted and the outcome was: ${r2result}.`;
+    } else if (r2checked) {
+      p4 += ` A second verification round was conducted to confirm the effectiveness of the changes made.`;
+    }
+    p4 += ` These iterations demonstrate a commitment to evidence-based design, grounding decisions in observed learner behaviour rather than assumption.`;
+
+    // P5
+    const p5 = `Artificial intelligence tools were used in the development of this prototype, specifically for ${aiUsed}. However, all content was reviewed and edited by the teacher-designer. In particular, ${myDec}. The use of AI is acknowledged transparently in line with academic integrity expectations; it is understood that AI supports the design process, but all pedagogical decisions remain the responsibility of the teacher.`;
+
+    document.getElementById('out-p1').value = p1;
+    document.getElementById('out-p2').value = p2;
+    document.getElementById('out-p3').value = p3;
+    document.getElementById('out-p4').value = p4;
+    document.getElementById('out-p5').value = p5;
+
+    document.getElementById('output-section').style.display = 'block';
+    document.getElementById('deliverables').style.display = 'block';
+    document.getElementById('output-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // ---- COPY ----
+  function copyDraft() {
+    const text = buildFullText();
+    navigator.clipboard.writeText(text).then(() => {
+      showStatus('✓ Copied to clipboard.');
+    }).catch(() => {
+      showStatus('Could not copy – please copy manually.');
+    });
+  }
+
+  // ---- DOWNLOAD PDF ----
+  function downloadDraft() {
+    const fn = val('firstname');
+    const ln = val('lastname');
+    const fullName = (fn || ln) ? `${fn} ${ln}`.trim() : 'Student';
+    const filename = (ln && fn) ? `RationaleDraft_${ln}_${fn}.pdf` : 'RationaleDraft_Evidence.pdf';
+    const now = new Date();
+    const ts = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+
+    const paras = [
+      { label: 'Paragraph 1 — Context &amp; Need', id: 'out-p1' },
+      { label: 'Paragraph 2 — Task &amp; Interaction', id: 'out-p2' },
+      { label: 'Paragraph 3 — Cognitive Load &amp; Multimodality', id: 'out-p3' },
+      { label: 'Paragraph 4 — Evidence &amp; Iteration', id: 'out-p4' },
+      { label: 'Paragraph 5 — AI &amp; Ethics', id: 'out-p5' },
+    ];
+
+    const outline = [
+      '1. Context &amp; Learners',
+      '2. Task &amp; Learning Objectives',
+      '3. Interaction Design',
+      '4. Cognitive Load &amp; Supports',
+      '5. Multimodality Rationale',
+      '6. Evidence-Based Refinement',
+      '7. AI Transparency',
+      '8. References'
+    ];
+
+    const refs = val('references');
+
+    const parasHtml = paras.map(p => {
+      const text = document.getElementById(p.id).value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+      return `<div class="para-block"><div class="para-label">${p.label}</div><div class="para-text">${text}</div></div>`;
+    }).join('');
+
+    const outlineHtml = outline.map(o => `<li>${o}</li>`).join('');
+    const refsHtml = refs ? `<div class="section"><div class="section-title">References / Attribution</div><div class="para-text">${refs.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>')}</div></div>` : '';
+
+    const html = `<!DOCTYPE html><html><head><meta charset="UTF-8">
+<title>${filename}</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@300;400;600&family=DM+Sans:wght@400;500;600&display=swap');
+  body { font-family: 'DM Sans', sans-serif; color: #1a2a3a; margin: 0; padding: 0; background: #fff; }
+  .page { max-width: 720px; margin: 0 auto; padding: 48px 52px 60px; }
+  .header { border-bottom: 3px solid #004A99; padding-bottom: 16px; margin-bottom: 28px; }
+  .header h1 { font-family: 'Source Serif 4', serif; font-size: 1.35rem; color: #004A99; font-weight: 600; margin-bottom: 4px; }
+  .header .meta { font-size: 0.8rem; color: #699CBA; }
+  .para-block { margin-bottom: 22px; }
+  .para-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: #004A99; margin-bottom: 6px; }
+  .para-text { font-family: 'Source Serif 4', serif; font-size: 0.97rem; line-height: 1.75; color: #1a2a3a; }
+  .section { margin-bottom: 22px; }
+  .section-title { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: #004A99; margin-bottom: 8px; }
+  .outline-box { background: #E8F2F9; border-radius: 8px; padding: 14px 18px; margin-top: 4px; }
+  .outline-box ol { padding-left: 20px; margin: 0; }
+  .outline-box ol li { font-size: 0.88rem; color: #3a5068; margin-bottom: 4px; }
+  @media print {
+    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .page { padding: 24px 32px 40px; }
+  }
+</style>
+</head><body>
+<div class="page">
+  <div class="header">
+    <h1>Rationale Builder — Written Rationale Draft</h1>
+    <div class="meta">EDU46005 – Session 3 &nbsp;|&nbsp; ${fullName} &nbsp;|&nbsp; Generated: ${ts}</div>
+  </div>
+  ${parasHtml}
+  <div class="section">
+    <div class="section-title">Submission Outline</div>
+    <div class="outline-box"><ol>${outlineHtml}</ol></div>
+  </div>
+  ${refsHtml}
+</div>
+</body></html>`;
+
+    const printWin = window.open('', '_blank', 'width=900,height=700');
+    if (!printWin) {
+      showStatus('⚠ Pop-up blocked. Please allow pop-ups and try again.');
+      return;
+    }
+    printWin.document.write(html);
+    printWin.document.close();
+    printWin.focus();
+    setTimeout(() => {
+      printWin.document.title = filename;
+      printWin.print();
+      showStatus('✓ Print dialog opened — save as PDF: ' + filename);
+    }, 600);
+  }
+
+  function buildFullText() {
+    const outline = [
+      '1. Context & Learners',
+      '2. Task & Learning Objectives',
+      '3. Interaction Design',
+      '4. Cognitive Load & Supports',
+      '5. Multimodality Rationale',
+      '6. Evidence-Based Refinement',
+      '7. AI Transparency',
+      '8. References'
+    ].join('\n');
+
+    const refs = val('references');
+
+    return [
+      'RATIONALE BUILDER – Written Rationale Draft',
+      '===========================================',
+      '',
+      'PARAGRAPH 1 — Context & Need',
+      document.getElementById('out-p1').value,
+      '',
+      'PARAGRAPH 2 — Task & Interaction',
+      document.getElementById('out-p2').value,
+      '',
+      'PARAGRAPH 3 — Cognitive Load & Multimodality',
+      document.getElementById('out-p3').value,
+      '',
+      'PARAGRAPH 4 — Evidence & Iteration',
+      document.getElementById('out-p4').value,
+      '',
+      'PARAGRAPH 5 — AI & Ethics',
+      document.getElementById('out-p5').value,
+      '',
+      'SUBMISSION OUTLINE',
+      '------------------',
+      outline,
+      refs ? `\nREFERENCES / ATTRIBUTION\n------------------------\n${refs}` : ''
+    ].join('\n');
+  }
+
+  function showStatus(msg) {
+    const el = document.getElementById('status-msg');
+    el.textContent = msg;
+    setTimeout(() => { el.textContent = ''; }, 3500);
+  }
+</script>
+</body>
+</html>
